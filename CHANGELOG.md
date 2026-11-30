@@ -5,7 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Changed
+### Version 0.9.1: video dates after Resize and Convert, Change date sets Date created (2026-11-30)
+
+Owner's report: resized media went into the newest date folder of *Organize by date*. Photos
+kept their EXIF date and GPS; resized and converted videos kept their dates too, but the app
+could not read them back (PR #7). Photos that lost their date had no EXIF before this app
+touched them (checked against the History of both of the owner's laptops). Change date now also
+sets Date created (PR #8).
+
+#### Changed
 
 - **Change date also sets Date created.** Applying a new date now sets the file's Windows
   "Date created" as well as its modified time (and, with ExifTool, the dates inside the file).
@@ -16,7 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   still counts and a warning is logged. Date accessed is not set: Windows changes it whenever
   a program opens the file. Undo restores the original with its own times, as before.
 
-### Fixed
+#### Fixed
 
 - **Resized and converted videos keep their date** (Organize photos and videos by date, Rename,
   the Timeline). Resize media and Convert media keep a video's metadata with

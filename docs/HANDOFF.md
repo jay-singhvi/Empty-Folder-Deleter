@@ -1,15 +1,24 @@
 # Handoff for the next session
 
-Last updated 2026-11-22, after release 0.9.0. Read `AGENTS.md` (rules) first, then this file,
+Last updated 2026-11-30, after release 0.9.1. Read `AGENTS.md` (rules) first, then this file,
 then `docs/MODERNIZATION_PLAN.md` §7 (what exists and the Phase 9 candidates).
 
 ## Where things stand
 
-- `main` is at the merge of PR #5 (`2c13ddc`). Latest release: **v0.9.0**, with the installer
-  and portable zip attached by `release.yml` (CI builds of the tag). No open worktrees; old
-  `release-0.x.0` branches are kept locally.
-- Checks on `main`: `uv run pytest -q` 3781 passed, 1 skipped (the opt-in real-OneDrive test,
-  `VT_TEST_ONEDRIVE=1`); ruff, ruff format and pyright clean; `packaging/smoke_test.py` 9 of 9.
+- Latest release: **v0.9.1** (2026-11-30), with the installer and portable zip attached by
+  `release.yml` (CI builds of the tag). It holds two small owner-reported fixes: PR #7 (the
+  video `creation_time` that ffprobe joins with `;` after Resize or Convert media) and PR #8
+  (Change date also sets the Windows Date created, after the rename because of name
+  tunnelling). No open worktrees; old `release-0.x.y` branches are kept locally.
+- Checks: `uv run pytest -q` 3788 passed, 1 skipped (the opt-in real-OneDrive test,
+  `VT_TEST_ONEDRIVE=1`); ruff, ruff format and pyright clean.
+- Known, not fixed: resizing a TIFF with *Keep metadata* on fails the written-file check (the
+  EXIF Pillow reads from a TIFF holds its strip tags; saving them back breaks the new file). The
+  file is reported as failed and the original is untouched. A good first item for 0.9.2.
+- Diagnosing an owner's date problem: read the History journal read-only (a copy of
+  `journal.sqlite`), and check a file is on the device before reading it (OneDrive cloud-only
+  files hydrate when read; ask first). A photo with no EXIF falls back to its modified time,
+  which a copy outside the app resets.
 - 0.9.0 came from an owner bug report, not a plan item: *Organize by date* put
   `Camera Roll22 - 0620624_005115.mp4` into `2025 - 03` (its video creation time
   had been rewritten by an edit). Also asked: several folders at once, one folder list instead

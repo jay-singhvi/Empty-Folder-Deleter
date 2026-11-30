@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Resized and converted videos keep their date** (Organize photos and videos by date, Rename,
+  the Timeline). Resize media and Convert media keep a video's metadata with
+  `-movflags use_metadata_tags`, which stores `creation_time` twice. ffprobe then reports it as
+  one value joined by `;`, the date reader could not parse it, and the video fell back to its
+  modified date. The reader now uses the first value, so videos resized or converted earlier
+  are dated correctly again without being re-encoded. Photos were not affected: their EXIF
+  date and GPS are kept.
+- Known, not fixed yet: resizing a TIFF with *Keep metadata* on fails its safety check, so the
+  TIFF is reported as failed and the original is left unchanged.
+
 ### Version 0.9.0: dates from file names, several folders at once, continue a stopped apply (2026-11-22)
 
 Owner's report: a video `Camera Roll22 - 0620624_005115.mp4` was moved to

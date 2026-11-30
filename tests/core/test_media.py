@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import subprocess
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -423,6 +423,31 @@ def test_read_exif_degrades_on_unexpected_pillow_errors(
 
     monkeypatch.setattr(exif, "_exif_from_image", broken)
     assert exif.read_exif(path) == exif.ExifInfo()
+
+
+def test_creation_time_reads_a_tag_ffprobe_joined_with_semicolons() -> None:
+    # A file written with -movflags use_metadata_tags holds creation_time twice (mvhd and the
+    # mdta keys), and ffprobe reports both as one value joined by ";".
+    joined = "2019-06-01T12:00:00.000000Z;2019-06-01T12:00:00.000000Z"
+    taken = ffmpeg._creation_from_probe({"format": {"tags": {"creation_time": joined}}})  # pyright: ignore[reportPrivateUsage]
+    expected = datetime(2019, 6, 1, 12, tzinfo=UTC).astimezone().replace(tzinfo=None)
+    assert taken == expected
+
+
+def test_creation_time_of_a_resized_video_is_read(
+    make_video: Callable[..., Path], ffmpeg_path: Path, ffprobe_path: Path, tmp_path: Path
+) -> None:
+    from various_tools.tools.media_resize import videos
+    from various_tools.tools.media_resize.geometry import Target
+
+    clip = make_video(size="320x240", creation_time="2019-06-01T12:00:00Z")
+    resized = tmp_path / "out" / "clip.mp4"
+    resized.parent.mkdir()
+    videos.transcode_resized(
+        ffmpeg_path, clip, resized, Target(160, 120), crf=28, keep_metadata=True
+    )
+    assert ffmpeg.creation_time(ffprobe_path, resized) == ffmpeg.creation_time(ffprobe_path, clip)
+    assert ffmpeg.creation_time(ffprobe_path, resized) is not None
 
 
 def test_probe_video_info_reads_every_stream_for_the_creation_time(

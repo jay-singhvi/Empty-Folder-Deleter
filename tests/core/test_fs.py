@@ -262,3 +262,22 @@ def test_rename_no_replace_never_replaces(tmp_path: Path) -> None:
         fs.rename_no_replace(source, target)
     assert target.read_text(encoding="utf-8") == "old"
     assert source.exists()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Date created is a Windows file time")
+def test_set_created_time_changes_only_the_created_time(tmp_path: Path) -> None:
+    target = tmp_path / "folder" / "x.txt"
+    target.parent.mkdir()
+    target.write_bytes(b"data")
+    os.utime(target, (1_600_000_000, 1_600_000_000))
+    fs.set_created_time(target, 1_500_000_000.5)
+    st = target.stat()
+    assert st.st_birthtime == pytest.approx(1_500_000_000.5, abs=1e-6)
+    assert st.st_mtime == 1_600_000_000
+    assert target.read_bytes() == b"data"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Date created is a Windows file time")
+def test_set_created_time_raises_for_a_missing_file(tmp_path: Path) -> None:
+    with pytest.raises(OSError):
+        fs.set_created_time(tmp_path / "missing.txt", 1_500_000_000)

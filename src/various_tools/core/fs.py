@@ -410,6 +410,70 @@ def short_path_name(path: Path) -> str | None:
     return str(buffer.value) if 0 < needed < 1024 else None
 
 
+# Win32 facts for set_created_time, not preferences.
+_FILE_WRITE_ATTRIBUTES = 0x0100
+_FILE_SHARE_ALL = 0x0007  # read, write and delete
+_OPEN_EXISTING = 3
+_FILE_FLAG_BACKUP_SEMANTICS = 0x02000000
+_EPOCH_AS_FILETIME = 116_444_736_000_000_000  # 1970-01-01 in 100 ns ticks since 1601
+
+
+def set_created_time(path: Path, when: float) -> None:
+    """Set the Windows "Date created" of ``path`` to the POSIX timestamp ``when``.
+
+    Only the created time changes: the modified and accessed times and the contents are left as
+    they are. Elsewhere this does nothing, because there the birth time cannot be set. Raises
+    :class:`OSError` when Windows refuses.
+    """
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    create_file = kernel32.CreateFileW
+    create_file.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
+    create_file.restype = wintypes.HANDLE
+    set_file_time = kernel32.SetFileTime
+    set_file_time.argtypes = [
+        wintypes.HANDLE,
+        ctypes.POINTER(wintypes.FILETIME),
+        ctypes.POINTER(wintypes.FILETIME),
+        ctypes.POINTER(wintypes.FILETIME),
+    ]
+    set_file_time.restype = wintypes.BOOL
+    close_handle = kernel32.CloseHandle
+    close_handle.argtypes = [wintypes.HANDLE]
+    close_handle.restype = wintypes.BOOL
+
+    ticks = round(when * 10_000_000) + _EPOCH_AS_FILETIME
+    created = wintypes.FILETIME(ticks & 0xFFFFFFFF, ticks >> 32)
+    handle = create_file(
+        long_path(path),
+        _FILE_WRITE_ATTRIBUTES,
+        _FILE_SHARE_ALL,
+        None,
+        _OPEN_EXISTING,
+        _FILE_FLAG_BACKUP_SEMANTICS,
+        None,
+    )
+    if handle is None or handle == wintypes.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        if not set_file_time(handle, ctypes.byref(created), None, None):
+            raise ctypes.WinError(ctypes.get_last_error())
+    finally:
+        close_handle(handle)
+
+
 def _expand_short_names(text: str) -> str:
     """Replace 8.3 short names (``PROGRA~1``) with long ones, for the part of ``text`` that
     exists. Only called when a ``~`` is present, so most paths cost nothing."""

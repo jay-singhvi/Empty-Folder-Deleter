@@ -251,6 +251,44 @@ def test_apply_without_exiftool_sets_the_modified_time_and_undo_restores(
     assert plan.actions
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Date created is a Windows file time")
+def test_apply_sets_the_created_time_too(
+    tmp_path: Path, journal: Journal, fake_trash: FakeBin
+) -> None:
+    a = jpeg(tmp_path / "pics" / "a.jpg")
+    opts = SetDateOptions(roots=[a.parent], new_date="2021-03-04 10:12")
+    _plan, result = run(tmp_path, journal, opts)
+    assert result.count("done") == 1, [o.detail for o in result.outcomes]
+    # Windows gives a file renamed into a just-vacated name the old file's created time
+    # (tunnelling), so this also checks the time is set after the copy takes the name.
+    assert datetime.fromtimestamp(a.stat().st_birthtime) == datetime(2021, 3, 4, 10, 12)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Date created is a Windows file time")
+def test_apply_with_exiftool_sets_the_created_time_too(
+    tmp_path: Path, journal: Journal, fake_trash: FakeBin, exiftool_path: Path
+) -> None:
+    a = jpeg(tmp_path / "pics" / "a.jpg")
+    opts = SetDateOptions(roots=[a.parent], mode="month_year", year=2021, month=3)
+    _plan, result = run(tmp_path, journal, opts, exiftool=exiftool_path)
+    assert result.count("done") == 1, [o.detail for o in result.outcomes]
+    assert datetime.fromtimestamp(a.stat().st_birthtime) == datetime(2021, 3, 4, 10, 12)
+
+
+def test_a_created_time_failure_does_not_fail_the_change(
+    tmp_path: Path, journal: Journal, fake_trash: FakeBin, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(_path: Path, _when: float) -> None:
+        raise OSError("access denied")
+
+    monkeypatch.setattr(set_date_tool, "set_created_time", refuse)
+    a = jpeg(tmp_path / "pics" / "a.jpg")
+    opts = SetDateOptions(roots=[a.parent], new_date="2021-03-04 10:12")
+    _plan, result = run(tmp_path, journal, opts)
+    assert result.count("done") == 1, [o.detail for o in result.outcomes]
+    assert datetime.fromtimestamp(a.stat().st_mtime) == datetime(2021, 3, 4, 10, 12)
+
+
 def test_apply_skips_a_file_that_went_cloud_only_since_the_scan(
     tmp_path: Path, journal: Journal, fake_trash: FakeBin, monkeypatch: pytest.MonkeyPatch
 ) -> None:

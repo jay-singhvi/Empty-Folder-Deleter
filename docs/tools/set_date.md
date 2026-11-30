@@ -23,7 +23,7 @@ Dates must fall between 1980 and 2100.
    reported (it is never read).
 2. **Apply** uses the in-place pattern of Strip metadata. A copy with the new date is written
    next to the file, the original goes to the Recycle Bin (its own journal row), the copy takes
-   the original's name and gets the new modified time. History can undo the run.
+   the original's name and gets the new modified time and Date created. History can undo the run.
 
    The original is recycled from a hidden `.setdate-*.d` folder next to the file, under its own
    file name. To undo, use History. Restoring by hand from the Recycle Bin puts the file in that
@@ -34,7 +34,7 @@ Dates must fall between 1980 and 2100.
 * With ExifTool: photos get `DateTimeOriginal`, `CreateDate` and `ModifyDate` (checked by reading
   the copy back); MP4 and QuickTime videos get the QuickTime `CreateDate`, `ModifyDate`,
   `MediaCreateDate`, `MediaModifyDate`, `TrackCreateDate` and `TrackModifyDate`.
-* Without ExifTool, or for a file type ExifTool cannot write: only the modified time changes.
+* Without ExifTool, or for a file type ExifTool cannot write: only the modified time and Date created change.
   The plan notes say so. The date inside the file stays, so the Timeline keeps showing it.
 
 ## Options

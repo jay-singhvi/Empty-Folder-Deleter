@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Change date also sets Date created.** Applying a new date now sets the file's Windows
+  "Date created" as well as its modified time (and, with ExifTool, the dates inside the file).
+  Before, a changed file showed the day of the change, or the old file's created time, under
+  Date created, because Change date writes a new copy in the original's place. The created
+  time is set after the copy takes the original's name, because Windows hands a file renamed
+  into a just-vacated name the old file's created time. If Windows refuses, the date change
+  still counts and a warning is logged. Date accessed is not set: Windows changes it whenever
+  a program opens the file. Undo restores the original with its own times, as before.
+
 ### Fixed
 
 - **Resized and converted videos keep their date** (Organize photos and videos by date, Rename,

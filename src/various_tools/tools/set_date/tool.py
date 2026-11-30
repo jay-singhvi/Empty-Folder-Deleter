@@ -13,10 +13,10 @@ date, else the modified time) and writes nothing. Every file that would change i
 
 ``apply()`` writes a copy with the new date next to the file. The original is moved, with its own
 file name, into a new hidden temporary folder next to it, the copy is renamed into its place and
-gets the new modified time, and only then does the old file go to the Recycle Bin from that
-folder (so a manual restore from the Recycle Bin gives the real file name), as a journal row of
-the original path. The empty temporary folder is removed. The path is never empty, any failure
-puts the original back, and History can undo the run. Apply writes the date
+gets the new modified and created times, and only then does the old file go to the Recycle Bin
+from that folder (so a manual restore from the Recycle Bin gives the real file name), as a
+journal row of the original path. The empty temporary folder is removed. The path is never
+empty, any failure puts the original back, and History can undo the run. Apply writes the date
 the preview planned (kept in the action); it never works it out again, so applying one plan
 twice cannot shift a date twice, and a file whose date changed since the preview is left alone.
 
@@ -24,8 +24,8 @@ twice cannot shift a date twice, and a file whose date changed since the preview
   QuickTime video gets the QuickTime create, modify, media and track dates.
 * The date of a written video is read back with ExifTool (``-api QuickTimeUTC=1``) and the
   action fails, leaving the original alone, when it is not the planned one.
-* Without ExifTool, or for a file type ExifTool cannot write, only the modified time changes
-  (the plan says so). Nothing inside the file changes then.
+* Without ExifTool, or for a file type ExifTool cannot write, only the modified and created
+  times change (the plan says so). Nothing inside the file changes then.
 * A OneDrive cloud-only file is never read or changed (AGENTS.md rule 3).
 * Files must be inside the selected folders; the folders themselves are never changed, links are
   not followed (rule 4) and protected folders are refused (rule 6).
@@ -55,6 +55,7 @@ from various_tools.core.fs import (
     protected_reason,
     rename_no_replace,
     root_refusal,
+    set_created_time,
     walk,
 )
 from various_tools.core.media import exif
@@ -410,6 +411,12 @@ class _Setter:
                         f"original back to {src} ({back})"
                     ) from exc
                 raise DateChangeError(f"could not put the copy in place: {exc}") from exc
+            # Only now: Windows gives a file renamed into a just-vacated name the old file's
+            # created time (tunnelling), so setting it on the copy earlier would be undone.
+            try:
+                set_created_time(src, stamp)
+            except OSError as exc:
+                log.warning("could not set the created time of %s: %s", src, exc)
             try:
                 trash_replaced(src, aside, "original replaced by the copy with the new date")
             except BaseException:

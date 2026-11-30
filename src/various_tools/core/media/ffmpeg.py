@@ -158,9 +158,12 @@ def _creation_from_probe(data: dict[str, Any]) -> datetime | None:
                 break
     if not raw:
         return None
+    # A tag stored twice (mvhd and the mdta keys, as ``-movflags use_metadata_tags`` writes it,
+    # which media_resize and media_convert use) comes back from ffprobe joined by ";".
+    first = next((part.strip() for part in str(raw).split(";") if part.strip()), "")
     try:
         # Usually UTC ISO 8601, e.g. "2026-03-15T14:30:22.000000Z"
-        parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(first.replace("Z", "+00:00"))
     except ValueError:
         return None
     try:
